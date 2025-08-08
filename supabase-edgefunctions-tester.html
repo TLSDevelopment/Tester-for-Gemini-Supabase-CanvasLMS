@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supabase & Edge Function Tester</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 flex items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-lg bg-white rounded-xl shadow-lg p-8 space-y-8">
+        <div class="flex flex-col items-center">
+            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-indigo-500"><path d="M12.22 2h-4.44a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.38"/><path d="M16 2l6 6h-6V2z"/><path d="m10.5 15-2 2 2 2"/><path d="m13.5 15 2 2-2 2"/></svg>
+            <h1 class="text-2xl font-bold text-gray-900 mt-4">Supabase Tester</h1>
+            <p class="text-gray-500 mt-1 text-center">Test table access, invoke Edge Functions, and upload files to Canvas.</p>
+        </div>
+
+        <!-- Table Tester Section -->
+        <div class="border-b border-gray-200 pb-6">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4">1. Test Table Access</h2>
+            <div class="space-y-4">
+                <div>
+                    <label for="tableName" class="block text-sm font-medium text-gray-700 mb-1">Table Name</label>
+                    <input type="text" id="tableName" class="w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500" value="quizzes1">
+                </div>
+            </div>
+            <div class="mt-6">
+                <button id="connectButton" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg transition-all duration-200 flex items-center justify-center">
+                    <span class="button-text">Test Table</span>
+                </button>
+            </div>
+            <div id="tableResult" class="mt-4 p-4 rounded-lg text-sm"></div>
+        </div>
+
+        <!-- Edge Function Tester Section -->
+        <div class="border-b border-gray-200 pb-6">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4">2. Test Edge Function</h2>
+            <div class="space-y-4">
+                <div>
+                    <label for="functionName" class="block text-sm font-medium text-gray-700 mb-1">Function Name</label>
+                    <input type="text" id="functionName" class="w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" value="canvas-courses">
+                </div>
+                <div>
+                    <label for="functionPayload" class="block text-sm font-medium text-gray-700 mb-1">JSON Payload (optional)</label>
+                    <textarea id="functionPayload" rows="3" class="w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder='{ "key": "value" }'></textarea>
+                </div>
+            </div>
+            <div class="mt-6">
+                 <button id="testFunctionButton" class="w-full bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-3 px-4 rounded-lg transition-all duration-200 flex items-center justify-center">
+                    <span class="button-text">Test Edge Function</span>
+                 </button>
+            </div>
+             <div class="mt-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Function Response:</label>
+                <pre id="functionResult" class="mt-1 p-4 rounded-lg text-sm bg-gray-800 text-gray-100 whitespace-pre-wrap break-all min-h-[100px]"></pre>
+            </div>
+        </div>
+        
+        <!-- Canvas File Uploader Section -->
+        <div>
+            <h2 class="text-lg font-semibold text-gray-800 mb-4">3. Upload File to Canvas Course</h2>
+            <div class="space-y-4">
+                <div>
+                    <label for="courseId" class="block text-sm font-medium text-gray-700 mb-1">Canvas Course ID</label>
+                    <input type="text" id="courseId" class="w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500" placeholder="Enter Course ID">
+                </div>
+                <div>
+                    <label for="folderPath" class="block text-sm font-medium text-gray-700 mb-1">Folder Path (optional)</label>
+                    <input type="text" id="folderPath" class="w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500" placeholder="e.g., my_folder/sub_folder">
+                </div>
+                <div>
+                    <label for="fileUpload" class="block text-sm font-medium text-gray-700 mb-1">Select File</label>
+                    <input type="file" id="fileUpload" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100">
+                </div>
+            </div>
+            <div class="mt-6">
+                 <button id="uploadFileButton" class="w-full bg-purple-500 hover:bg-purple-600 text-white font-bold py-3 px-4 rounded-lg transition-all duration-200 flex items-center justify-center">
+                    <span class="button-text">Upload File</span>
+                 </button>
+            </div>
+             <div class="mt-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Upload Response:</label>
+                <pre id="uploadResult" class="mt-1 p-4 rounded-lg text-sm bg-gray-800 text-gray-100 whitespace-pre-wrap break-all min-h-[100px]"></pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Supabase Credentials ---
+        const SUPABASE_URL = 'https://ttzakubulphvibneblpm.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR0emFrdWJ1bHBodmlibmVibHBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTExMDYwMTYsImV4cCI6MjA2NjY4MjAxNn0.SXB9SUHUEOrpOsnZSsfsnCxqkc4wUbucpCSGlKghQjM';
+
+        // --- DOM Elements ---
+        const tableNameInput = document.getElementById('tableName');
+        const connectButton = document.getElementById('connectButton');
+        const tableResultDiv = document.getElementById('tableResult');
+        
+        const functionNameInput = document.getElementById('functionName');
+        const functionPayloadInput = document.getElementById('functionPayload');
+        const testFunctionButton = document.getElementById('testFunctionButton');
+        const functionResultPre = document.getElementById('functionResult');
+
+        const courseIdInput = document.getElementById('courseId');
+        const folderPathInput = document.getElementById('folderPath');
+        const fileUploadInput = document.getElementById('fileUpload');
+        const uploadFileButton = document.getElementById('uploadFileButton');
+        const uploadResultPre = document.getElementById('uploadResult');
+
+        // --- Initialize Supabase Client ---
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // --- Event Listener for Table Test ---
+        connectButton.addEventListener('click', async () => {
+             const tableName = tableNameInput.value.trim();
+            if (!tableName) {
+                displayTableResult('error', 'Please enter a Table Name.');
+                return;
+            }
+            
+            setLoading(connectButton, true);
+            
+            try {
+                const { data, error } = await supabaseClient
+                    .from(tableName)
+                    .select('*')
+                    .limit(5);
+
+                if (error) throw error;
+
+                displayTableResult('success', `Successfully connected! Fetched ${data.length} records from the '${tableName}' table.`);
+                console.log('Fetched table data:', data);
+
+            } catch (error) {
+                console.error('Table Fetch Error:', error);
+                let errorMessage = `Failed to fetch from table: ${error.message}.`;
+                if (error.message.includes('does not exist')) {
+                    errorMessage += ` The table '${tableName}' was not found. Please also check your RLS policies.`;
+                }
+                displayTableResult('error', errorMessage);
+            } finally {
+                setLoading(connectButton, false);
+            }
+        });
+
+        // --- Event Listener for Edge Function Test ---
+        testFunctionButton.addEventListener('click', async () => {
+            const functionName = functionNameInput.value.trim();
+            const payloadString = functionPayloadInput.value.trim();
+
+            if (!functionName) {
+                displayFunctionResult('error', 'Please enter a Function Name.');
+                return;
+            }
+
+            setLoading(testFunctionButton, true);
+            displayFunctionResult('info', 'Invoking function...');
+
+            let payload;
+            try {
+                if (payloadString) {
+                    payload = JSON.parse(payloadString);
+                }
+            } catch (e) {
+                displayFunctionResult('error', `Invalid JSON in payload: ${e.message}`);
+                setLoading(testFunctionButton, false);
+                return;
+            }
+
+            try {
+                const { data, error } = await supabaseClient.functions.invoke(functionName, {
+                    body: payload
+                });
+
+                if (error) throw error;
+                displayFunctionResult('success', JSON.stringify(data, null, 2));
+
+            } catch (error) {
+                console.error('Function Invoke Error:', error);
+                displayFunctionResult('error', JSON.stringify(error, Object.getOwnPropertyNames(error), 2));
+            } finally {
+                setLoading(testFunctionButton, false);
+            }
+        });
+
+        // --- Event Listener for File Upload ---
+        uploadFileButton.addEventListener('click', () => {
+            const courseId = courseIdInput.value.trim();
+            const folderPath = folderPathInput.value.trim(); // Get the folder path
+            const file = fileUploadInput.files[0];
+
+            if (!courseId || !file) {
+                displayUploadResult('error', 'Please provide a Course ID and select a file.');
+                return;
+            }
+
+            setLoading(uploadFileButton, true);
+            displayUploadResult('info', 'Reading file...');
+
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+
+            reader.onloadend = async () => {
+                try {
+                    displayUploadResult('info', 'File read successfully. Invoking Edge Function...');
+                    const base64String = reader.result.split(',')[1];
+
+                    // ** NEW: Prepare the body with the folderPath **
+                    const requestBody = {
+                        courseId: courseId,
+                        fileName: file.name,
+                        fileContent: base64String,
+                        contentType: file.type,
+                        folderPath: folderPath // Can be an empty string
+                    };
+
+                    const { data, error } = await supabaseClient.functions.invoke('canvas-upload-file', {
+                        body: requestBody
+                    });
+
+                    if (error) throw error;
+                    
+                    displayUploadResult('success', JSON.stringify(data, null, 2));
+                } catch (error) {
+                    console.error('Upload Error:', error);
+                    displayUploadResult('error', JSON.stringify(error, Object.getOwnPropertyNames(error), 2));
+                } finally {
+                    setLoading(uploadFileButton, false);
+                }
+            };
+
+            reader.onerror = () => {
+                console.error('File Reading Error:', reader.error);
+                displayUploadResult('error', 'Failed to read the selected file.');
+                setLoading(uploadFileButton, false);
+            };
+        });
+
+
+        // --- UI Helper Functions ---
+        function displayTableResult(type, message) {
+            const colors = {
+                success: 'bg-green-100 text-green-800',
+                error: 'bg-red-100 text-red-800',
+                info: 'bg-blue-100 text-blue-800'
+            };
+            tableResultDiv.className = `mt-4 p-4 rounded-lg text-sm ${colors[type] || ''}`;
+            tableResultDiv.textContent = message;
+        }
+
+        function displayFunctionResult(type, content) {
+            const colors = {
+                success: 'border-green-500',
+                error: 'border-red-500',
+                info: 'border-blue-500'
+            };
+            functionResultPre.className = `mt-1 p-4 rounded-lg text-sm bg-gray-800 text-gray-100 whitespace-pre-wrap break-all min-h-[100px] border-2 ${colors[type] || 'border-gray-600'}`;
+            functionResultPre.textContent = content;
+        }
+        
+        function displayUploadResult(type, content) {
+            const colors = {
+                success: 'border-green-500',
+                error: 'border-red-500',
+                info: 'border-blue-500'
+            };
+            uploadResultPre.className = `mt-1 p-4 rounded-lg text-sm bg-gray-800 text-gray-100 whitespace-pre-wrap break-all min-h-[100px] border-2 ${colors[type] || 'border-gray-600'}`;
+            uploadResultPre.textContent = content;
+        }
+
+        function setLoading(button, isLoading) {
+            const buttonText = button.querySelector('.button-text');
+            if (isLoading) {
+                button.disabled = true;
+                button.classList.add('opacity-75', 'cursor-not-allowed');
+                if(buttonText) buttonText.textContent = 'Loading...';
+            } else {
+                button.disabled = false;
+                button.classList.remove('opacity-75', 'cursor-not-allowed');
+                if(buttonText && button.id === 'connectButton') buttonText.textContent = 'Test Table';
+                if(buttonText && button.id === 'testFunctionButton') buttonText.textContent = 'Test Edge Function';
+                if(buttonText && button.id === 'uploadFileButton') buttonText.textContent = 'Upload File';
+            }
+        }
+    </script>
+</body>
+</html>
